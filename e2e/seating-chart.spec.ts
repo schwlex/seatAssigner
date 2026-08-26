@@ -1,0 +1,140 @@
+import { expect, test } from "@playwright/test";
+
+test("builds, assigns, persists, and prints a seating chart", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Event name").fill("Rivera Wedding");
+  await page.getByLabel("Choose guest CSV").setInputFiles({
+    name: "guests.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("full name\nAlex Rivera\nMorgan Lee\n"),
+  });
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "room.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
+  await expect(page.getByRole("img", { name: "Uploaded room layout" })).toBeVisible();
+  const zoomControl = page.getByRole("group", { name: "Chart zoom" });
+  const zoomLayer = page.getByTestId("canvas-zoom-layer");
+  await expect(zoomControl).toContainText("100%");
+  await zoomControl.getByRole("button", { name: "Zoom in" }).click();
+  await expect(zoomControl).toContainText("125%");
+  await expect(zoomLayer).toHaveCSS("width", /.+/);
+  await expect(zoomLayer).toHaveAttribute("style", /width: 125%/);
+  await zoomControl.getByRole("button", { name: "Zoom out" }).click();
+  await expect(zoomControl).toContainText("100%");
+  await page.getByLabel("Guest name").fill("Taylor Chen");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("Taylor Chen", { exact: true })).toBeVisible();
+  const guestPanel = page.getByRole("region", { name: "3 guests" });
+  await guestPanel.getByLabel("Search guests").fill("taylor");
+  await expect(guestPanel.getByText("Taylor Chen", { exact: true })).toBeVisible();
+  await expect(guestPanel.getByText("Alex Rivera", { exact: true })).toBeHidden();
+  await guestPanel.getByLabel("Search guests").fill("");
+
+  await page.getByRole("spinbutton", { name: "Tables" }).fill("2");
+  await page.getByRole("spinbutton", { name: "Seats each" }).fill("2");
+  await page.getByRole("button", { name: "Rectangle" }).click();
+  await page.getByRole("button", { name: "Create table layout" }).click();
+  await expect(page.getByTestId("table-Table 1").locator(".table-surface.round")).toBeVisible();
+  await expect(page.getByTestId("table-Table 2").locator(".table-surface.rectangle")).toBeVisible();
+  await page.getByLabel("Table for Alex Rivera").selectOption({ label: "Table 1 (0/2)" });
+  await page.getByLabel("Table for Morgan Lee").selectOption({ label: "Table 1 (1/2)" });
+  await page.getByLabel("Table for Taylor Chen").selectOption({ label: "Table 2 (0/2)" });
+  await expect(page.getByTestId("table-Table 1").locator(".table-surface")).toHaveAttribute(
+    "style",
+    /scale\(1\.025\)/,
+  );
+
+  await expect(page.getByText("0 unassigned")).toBeVisible();
+  await guestPanel.getByLabel("Filter guests").selectOption("table:table-2");
+  await expect(guestPanel.getByText("Taylor Chen", { exact: true })).toBeVisible();
+  await expect(guestPanel.getByText("Alex Rivera", { exact: true })).toBeHidden();
+  await guestPanel.getByLabel("Filter guests").selectOption("all");
+  await expect(page.getByLabel("Alex Rivera, seat 1 at Table 1")).toBeVisible();
+  const tableDetails = page.getByRole("complementary", { name: "Table details for Table 1" });
+  await expect(tableDetails.getByText("Alex Rivera", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Close table details" }).click();
+  await expect(tableDetails).toBeHidden();
+  await page.getByRole("button", { name: "Move Table 1" }).click();
+  await expect(tableDetails).toBeVisible();
+  await page.getByRole("button", { name: "Seats" }).click();
+  await expect(page.getByLabel("Seat for Alex Rivera")).toHaveValue("0");
+  await page.getByLabel("Seat for Alex Rivera").selectOption({ value: "1" });
+  await expect(page.getByText("Alex Rivera and Morgan Lee swapped seats.")).toBeVisible();
+
+  await expect(page.getByText("Saved locally")).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.reload();
+  await expect(page.getByLabel("Event name")).toHaveValue("Rivera Wedding");
+  await expect(page.getByLabel("Table for Alex Rivera")).toHaveValue("table-1");
+  await expect(page.getByLabel("Table for Taylor Chen")).toHaveValue("table-2");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save project" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("rivera-wedding.seating.json");
+
+  const csvDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  const csvDownload = await csvDownloadPromise;
+  expect(csvDownload.suggestedFilename()).toBe("rivera-wedding-seating-chart.csv");
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".print-layout")).toBeVisible();
+  await expect(page.locator(".screen-app")).toBeHidden();
+});
+
+test("opens a saved project file", async ({ page }) => {
+  await page.goto("/");
+  const project = {
+    schemaVersion: 1,
+    eventName: "Imported Gala",
+    viewMode: "tables",
+    tableDefaults: { shape: "round", capacity: 8 },
+    tables: [
+      { id: "table-1", name: "Family", shape: "round", capacity: 8, x: 0.5, y: 0.5 },
+    ],
+    guests: [
+      { id: "guest-1", name: "Jordan Kim", tableId: "table-1", seatIndex: 0 },
+    ],
+  };
+
+  await page.getByLabel("Open seating project", { exact: true }).setInputFiles({
+    name: "gala.seating.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(project)),
+  });
+
+  await expect(page.getByLabel("Event name")).toHaveValue("Imported Gala");
+  await expect(page.getByLabel("Table for Jordan Kim")).toHaveValue("table-1");
+  await expect(page.getByText("gala.seating.json opened in a new tab.")).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(2);
+  await expect(page.getByRole("tab", { name: "Imported Gala" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("switches between independent project tabs", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Event name").fill("Ceremony");
+  await page.getByRole("button", { name: "New" }).click();
+  await page.getByLabel("Event name").fill("Reception");
+  await page.getByLabel("Guest name").fill("Morgan Lee");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+
+  await expect(page.getByRole("tab")).toHaveCount(2);
+  await page.getByRole("tab", { name: "Ceremony" }).click();
+  await expect(page.getByLabel("Event name")).toHaveValue("Ceremony");
+  await expect(page.getByText("Morgan Lee", { exact: true })).toBeHidden();
+
+  await page.getByRole("tab", { name: "Reception" }).click();
+  await expect(
+    page.getByRole("region", { name: "1 guest" }).getByText("Morgan Lee", { exact: true }),
+  ).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Close Reception" }).click();
+  await expect(page.getByRole("tab")).toHaveCount(1);
+  await expect(page.getByLabel("Event name")).toHaveValue("Ceremony");
+});
