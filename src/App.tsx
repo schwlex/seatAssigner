@@ -61,6 +61,9 @@ type EditorState = { workspace: ProjectWorkspaceV1; status: Status | null };
 const MIN_CANVAS_ZOOM = 25;
 const MAX_CANVAS_ZOOM = 200;
 const CANVAS_ZOOM_STEP = 25;
+const MIN_TABLE_SCALE = 50;
+const MAX_TABLE_SCALE = 150;
+const TABLE_SCALE_STEP = 25;
 const TABLE_SHAPES: readonly TableShape[] = ["round", "rectangle"];
 
 type EditorAction =
@@ -575,6 +578,26 @@ export default function App() {
                   <p>{workspaceInstructions}</p>
                 </div>
                 <div className="chart-actions">
+                  <div className="segmented-control" role="group" aria-label="Chart names">
+                    <button
+                      type="button"
+                      className={project.showGuestNames ? "active" : ""}
+                      aria-pressed={project.showGuestNames}
+                      title="Guest names are shown on the chart"
+                      onClick={() => commitProject({ ...project, showGuestNames: true })}
+                    >
+                      Show names
+                    </button>
+                    <button
+                      type="button"
+                      className={project.showGuestNames ? "" : "active"}
+                      aria-pressed={!project.showGuestNames}
+                      title="Guest names are hidden on the chart"
+                      onClick={() => commitProject({ ...project, showGuestNames: false })}
+                    >
+                      Hide names
+                    </button>
+                  </div>
                   <div className="zoom-control" role="group" aria-label="Chart zoom">
                     <button
                       type="button"
@@ -590,6 +613,44 @@ export default function App() {
                       aria-label="Zoom in"
                       disabled={canvasZoom === MAX_CANVAS_ZOOM}
                       onClick={() => setCanvasZoom((zoom) => Math.min(MAX_CANVAS_ZOOM, zoom + CANVAS_ZOOM_STEP))}
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="zoom-control" role="group" aria-label="Table size">
+                    <span className="stepper-label">Table size</span>
+                    <button
+                      type="button"
+                      aria-label="Smaller tables"
+                      title="Make tables smaller"
+                      disabled={project.tableScalePercent === MIN_TABLE_SCALE}
+                      onClick={() =>
+                        commitProject({
+                          ...project,
+                          tableScalePercent: Math.max(
+                            MIN_TABLE_SCALE,
+                            project.tableScalePercent - TABLE_SCALE_STEP,
+                          ),
+                        })
+                      }
+                    >
+                      −
+                    </button>
+                    <span aria-live="polite" aria-atomic="true">{project.tableScalePercent}%</span>
+                    <button
+                      type="button"
+                      aria-label="Larger tables"
+                      title="Make tables larger"
+                      disabled={project.tableScalePercent === MAX_TABLE_SCALE}
+                      onClick={() =>
+                        commitProject({
+                          ...project,
+                          tableScalePercent: Math.min(
+                            MAX_TABLE_SCALE,
+                            project.tableScalePercent + TABLE_SCALE_STEP,
+                          ),
+                        })
+                      }
                     >
                       +
                     </button>

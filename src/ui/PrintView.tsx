@@ -1,9 +1,26 @@
 import type { Guest, SeatingProjectV1, SeatingTable } from "../domain/project";
 import { getSeatPosition, getTableScale } from "./seatLayout";
 
-function PrintableTable({ table, guests }: { table: SeatingTable; guests: Guest[] }) {
+function PrintableTable({
+  table,
+  guests,
+  showGuestNames,
+  tableScalePercent,
+}: {
+  table: SeatingTable;
+  guests: Guest[];
+  showGuestNames: boolean;
+  tableScalePercent: number;
+}) {
   return (
-    <div className="print-table-node" style={{ left: `${table.x * 100}%`, top: `${table.y * 100}%` }}>
+    <div
+      className="print-table-node"
+      style={{
+        left: `${table.x * 100}%`,
+        top: `${table.y * 100}%`,
+        transform: `translate(-50%, -50%) scale(${tableScalePercent / 100})`,
+      }}
+    >
       {Array.from({ length: table.capacity }, (_, seatIndex) => {
         const position = getSeatPosition(seatIndex, table.capacity, table.shape);
         const guest = guests.find((candidate) => candidate.seatIndex === seatIndex);
@@ -14,7 +31,7 @@ function PrintableTable({ table, guests }: { table: SeatingTable; guests: Guest[
             style={{ left: `${position.left}%`, top: `${position.top}%` }}
           >
             <span>{seatIndex + 1}</span>
-            <strong>{guest?.name ?? ""}</strong>
+            {guest && showGuestNames ? <strong>{guest.name}</strong> : null}
           </div>
         );
       })}
@@ -49,6 +66,8 @@ export function PrintView({ project }: { project: SeatingProjectV1 }) {
             key={table.id}
             table={table}
             guests={project.guests.filter((guest) => guest.tableId === table.id)}
+            showGuestNames={project.showGuestNames}
+            tableScalePercent={project.tableScalePercent}
           />
         ))}
       </div>

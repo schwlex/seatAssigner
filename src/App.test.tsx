@@ -84,6 +84,55 @@ describe("App", () => {
     expect(screen.getByTestId("table-Table 1").style.transform).toContain("scale(0.25)");
   });
 
+  it("hides guest names and resizes tables from the chart toolbar", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("Saved locally");
+
+    await user.type(screen.getByLabelText("Guest name"), "Alex Rivera");
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: "Create table layout" }));
+
+    const tableSelect = screen.getByLabelText("Table for Alex Rivera") as HTMLSelectElement;
+    const firstTableOption = Array.from(tableSelect.options).find((option) => option.text === "Table 1 (0/8)");
+    expect(firstTableOption).toBeDefined();
+    await user.selectOptions(tableSelect, firstTableOption!.value);
+
+    const tableNode = screen.getByTestId("table-Table 1");
+    expect(within(tableNode).getByText("Alex Rivera")).toBeVisible();
+
+    const namesControl = screen.getByRole("group", { name: "Chart names" });
+    const showNames = within(namesControl).getByRole("button", { name: "Show names" });
+    const hideNames = within(namesControl).getByRole("button", { name: "Hide names" });
+    expect(showNames).toHaveAttribute("aria-pressed", "true");
+    await user.click(hideNames);
+    expect(showNames).toHaveAttribute("aria-pressed", "false");
+    expect(hideNames).toHaveAttribute("aria-pressed", "true");
+    expect(within(tableNode).queryByText("Alex Rivera")).not.toBeInTheDocument();
+    expect(tableNode.querySelector(".assigned-seat")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Seats" }));
+    expect(within(tableNode).queryByText("Alex Rivera")).not.toBeInTheDocument();
+    await user.click(showNames);
+    expect(within(tableNode).getByText("Alex Rivera")).toBeVisible();
+
+    const sizeControl = screen.getByRole("group", { name: "Table size" });
+    expect(within(sizeControl).getByText("100%")).toBeVisible();
+    await user.click(within(sizeControl).getByRole("button", { name: "Larger tables" }));
+    expect(within(sizeControl).getByText("125%")).toBeVisible();
+    expect(tableNode.style.transform).toContain("scale(1.25)");
+
+    await user.click(within(sizeControl).getByRole("button", { name: "Smaller tables" }));
+    await user.click(within(sizeControl).getByRole("button", { name: "Smaller tables" }));
+    expect(within(sizeControl).getByText("75%")).toBeVisible();
+    expect(tableNode.style.transform).toContain("scale(0.75)");
+
+    const smaller = within(sizeControl).getByRole("button", { name: "Smaller tables" });
+    await user.click(smaller);
+    expect(within(sizeControl).getByText("50%")).toBeVisible();
+    expect(smaller).toBeDisabled();
+  });
+
   it("imports guest names from a CSV", async () => {
     const user = userEvent.setup();
     render(<App />);

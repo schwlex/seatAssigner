@@ -12,7 +12,17 @@ type SeatingCanvasProps = {
   onSelectTable: (tableId: string) => void;
 };
 
-function Seat({ table, seatIndex, guest }: { table: SeatingTable; seatIndex: number; guest?: Guest }) {
+function Seat({
+  table,
+  seatIndex,
+  guest,
+  showGuestNames,
+}: {
+  table: SeatingTable;
+  seatIndex: number;
+  guest?: Guest;
+  showGuestNames: boolean;
+}) {
   const position = getSeatPosition(seatIndex, table.capacity, table.shape);
   const droppable = useDroppable({
     id: `seat:${table.id}:${seatIndex}`,
@@ -40,14 +50,14 @@ function Seat({ table, seatIndex, guest }: { table: SeatingTable; seatIndex: num
       {guest ? (
         <button
           ref={draggable.setNodeRef}
-          className={`seat-guest${draggable.isDragging ? " is-dragging" : ""}`}
+          className={`seat-guest${draggable.isDragging ? " is-dragging" : ""}${showGuestNames ? "" : " names-hidden"}`}
           style={guestStyle}
           type="button"
           title={`${guest.name} — drag to another seat`}
           {...draggable.listeners}
           {...draggable.attributes}
         >
-          {guest.name}
+          {showGuestNames ? guest.name : null}
         </button>
       ) : (
         <span className="empty-seat">Empty</span>
@@ -94,6 +104,7 @@ function TableNode({
     data: { kind: "table-drop", tableId: table.id },
   });
   const assignedGuests = project.guests.filter((guest) => guest.tableId === table.id);
+  const tableScale = project.tableScalePercent / 100;
   const setRefs = (node: HTMLDivElement | null) => {
     draggable.setNodeRef(node);
     droppable.setNodeRef(node);
@@ -101,7 +112,7 @@ function TableNode({
   const style: CSSProperties = {
     left: `${table.x * 100}%`,
     top: `${table.y * 100}%`,
-    transform: `translate(-50%, -50%) translate3d(${draggable.transform?.x ?? 0}px, ${draggable.transform?.y ?? 0}px, 0) scale(${canvasScale})`,
+    transform: `translate(-50%, -50%) translate3d(${draggable.transform?.x ?? 0}px, ${draggable.transform?.y ?? 0}px, 0) scale(${canvasScale * tableScale})`,
     zIndex: draggable.isDragging || selected ? 5 : 1,
   };
 
@@ -120,9 +131,14 @@ function TableNode({
               table={table}
               seatIndex={seatIndex}
               guest={assignedGuests.find((guest) => guest.seatIndex === seatIndex)}
+              showGuestNames={project.showGuestNames}
             />
           ))
-        : assignedGuests.map((guest) => <AssignedSeat key={guest.id} table={table} guest={guest} />)}
+        : project.showGuestNames
+          ? assignedGuests.map((guest) => (
+              <AssignedSeat key={guest.id} table={table} guest={guest} />
+            ))
+          : null}
 
       <div
         className={`table-surface ${table.shape}`}

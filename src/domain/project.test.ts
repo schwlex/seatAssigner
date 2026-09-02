@@ -141,4 +141,24 @@ describe("project serialization", () => {
     const result = parseProject(JSON.stringify(invalid));
     expect(result.ok).toBe(false);
   });
+
+  it("defaults display options on projects saved before they existed", () => {
+    const project = projectWithGuests();
+    const legacy = JSON.stringify({ ...project, showGuestNames: undefined, tableScalePercent: undefined });
+    const result = parseProject(legacy);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.project).toEqual(
+      expect.objectContaining({ showGuestNames: true, tableScalePercent: 100 }),
+    );
+    expect(result.project.tables).toEqual(project.tables);
+    expect(result.project.guests).toEqual(project.guests);
+  });
+
+  it("rejects out-of-range table scale values", () => {
+    const project = projectWithGuests();
+    expect(parseProject(JSON.stringify({ ...project, tableScalePercent: 200 })).ok).toBe(false);
+    expect(parseProject(JSON.stringify({ ...project, tableScalePercent: 45 })).ok).toBe(false);
+    expect(parseProject(JSON.stringify({ ...project, tableScalePercent: 100 })).ok).toBe(true);
+  });
 });

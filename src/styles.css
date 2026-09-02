@@ -736,9 +736,11 @@ select {
   min-height: 82px;
   padding: 15px 18px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
+  row-gap: 10px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -761,7 +763,25 @@ select {
 }
 
 .chart-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
   gap: 10px;
+}
+
+.zoom-control .stepper-label {
+  width: auto;
+  margin-left: 8px;
+  padding-right: 12px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
 }
 
 .segmented-control {
@@ -1221,6 +1241,12 @@ select {
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: grab;
+}
+
+.seat-guest.names-hidden {
+  width: 100%;
+  height: 100%;
   cursor: grab;
 }
 

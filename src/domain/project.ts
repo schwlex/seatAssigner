@@ -31,6 +31,8 @@ export type SeatingProjectV1 = {
   schemaVersion: 1;
   eventName: string;
   viewMode: ViewMode;
+  showGuestNames: boolean;
+  tableScalePercent: number;
   backgroundImage?: BackgroundImage;
   tableDefaults: {
     shape: TableShape;
@@ -88,6 +90,8 @@ export const seatingProjectSchema = z
     schemaVersion: z.literal(1),
     eventName: z.string().max(200),
     viewMode: z.enum(["tables", "seats"]),
+    showGuestNames: z.boolean().default(true),
+    tableScalePercent: z.number().int().min(50).max(150).default(100),
     backgroundImage: backgroundImageSchema.optional(),
     tableDefaults: z
       .object({
@@ -181,6 +185,8 @@ export function createEmptyProject(): SeatingProjectV1 {
     schemaVersion: 1,
     eventName: "Untitled event",
     viewMode: "tables",
+    showGuestNames: true,
+    tableScalePercent: 100,
     tableDefaults: {
       shape: "round",
       capacity: 8,
