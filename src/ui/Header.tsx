@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type HeaderProps = {
   eventName: string;
@@ -22,6 +22,29 @@ export function Header({
   onPrint,
 }: HeaderProps) {
   const projectInputRef = useRef<HTMLInputElement>(null);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+
+  useEffect(() => {
+    if (!exportOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!exportMenuRef.current?.contains(event.target as Node)) setExportOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExportOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [exportOpen]);
+
+  const runExport = (action: () => void) => {
+    setExportOpen(false);
+    action();
+  };
 
   return (
     <header className="app-header screen-only">
@@ -72,12 +95,33 @@ export function Header({
         <button className="button button-secondary" type="button" onClick={onSave}>
           Save project
         </button>
-        <button className="button button-secondary" type="button" onClick={onExportCsv}>
-          Export CSV
-        </button>
-        <button className="button button-primary" type="button" onClick={onPrint}>
-          Print
-        </button>
+        <div className="export-control" ref={exportMenuRef}>
+          <button
+            className="button button-primary"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={exportOpen}
+            onClick={() => setExportOpen((open) => !open)}
+          >
+            Export<span className="export-caret" aria-hidden="true">▾</span>
+          </button>
+          {exportOpen ? (
+            <div className="export-menu" role="menu" aria-label="Export options">
+              <button type="button" role="menuitem" onClick={() => runExport(onPrint)}>
+                <span className="export-option-title">Printable PDF</span>
+                <span className="export-option-hint">
+                  Seating chart handout — opens the print dialog (save as PDF)
+                </span>
+              </button>
+              <button type="button" role="menuitem" onClick={() => runExport(onExportCsv)}>
+                <span className="export-option-title">Assignments CSV</span>
+                <span className="export-option-hint">
+                  Guest-to-table list for spreadsheets
+                </span>
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
     </header>
   );

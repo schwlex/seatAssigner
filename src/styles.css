@@ -273,6 +273,57 @@ summary:focus-visible {
   background: #fff;
 }
 
+.export-control {
+  position: relative;
+}
+
+.export-caret {
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+.export-menu {
+  min-width: 240px;
+  padding: 5px;
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 2px;
+  border: 1px solid #cfd8d4;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.99);
+  box-shadow: 0 14px 36px rgba(32, 54, 50, 0.18);
+}
+
+.export-menu > button {
+  padding: 9px 11px;
+  display: grid;
+  gap: 2px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.export-menu > button:hover {
+  background: var(--primary-soft);
+}
+
+.export-option-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.export-option-hint {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
 .status-bar {
   min-height: 32px;
   padding: 7px 24px;
@@ -1298,6 +1349,119 @@ select {
 
 .print-layout {
   display: none;
+  width: 277mm;
+  color: #1f2b29;
+}
+
+.print-layout.is-measuring {
+  display: block;
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  left: -10000px;
+}
+
+.print-header {
+  margin-bottom: 8mm;
+}
+
+.print-header p {
+  margin: 0 0 2mm;
+  color: #65716e;
+  font-size: 9pt;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.print-header h1 {
+  margin: 0;
+  font-size: 22pt;
+}
+
+.print-chart-wrap {
+  margin-inline: auto;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.print-canvas {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #aeb8b4;
+  background: #f8f9f7;
+}
+
+.print-canvas > img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: fill;
+  opacity: 0.5;
+}
+
+.print-table-node {
+  width: 30mm;
+  height: 24mm;
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.print-table-surface {
+  width: 13mm;
+  height: 13mm;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border: 1px solid #547d78;
+  background: #e6f0ee;
+  font-size: 6pt;
+  text-align: center;
+}
+
+.print-table-surface.round { border-radius: 50%; }
+.print-table-surface.rectangle { width: 18mm; border-radius: 2mm; }
+
+.print-seat {
+  width: 13mm;
+  min-height: 6mm;
+  padding: 1mm;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  border: 0.4mm solid #bdc6c2;
+  border-radius: 1.5mm;
+  background: rgba(255, 255, 255, 0.94);
+  font-size: 5pt;
+  text-align: center;
+}
+
+.print-seat span {
+  margin-right: 1mm;
+  color: #66716e;
+}
+
+.print-seat strong {
+  font-size: 5.5pt;
+}
+
+.print-unassigned {
+  margin-top: 6mm;
+  break-inside: avoid;
+}
+
+.print-unassigned h2 {
+  font-size: 11pt;
+}
+
+.print-unassigned p {
+  margin-top: 2mm;
+  font-size: 8pt;
 }
 
 @media (max-width: 1100px) {
@@ -1377,12 +1541,13 @@ select {
 
 @media print {
   @page {
-    size: landscape;
+    size: A4 landscape;
     margin: 10mm;
   }
 
   body {
     min-width: 0;
+    margin: 0;
     background: #fff;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
@@ -1394,103 +1559,5 @@ select {
 
   .print-layout {
     display: block;
-    color: #1f2b29;
-  }
-
-  .print-header {
-    margin-bottom: 8mm;
-  }
-
-  .print-header p {
-    margin: 0 0 2mm;
-    color: #65716e;
-    font-size: 9pt;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .print-header h1 {
-    margin: 0;
-    font-size: 22pt;
-  }
-
-  .print-canvas {
-    width: 100%;
-    position: relative;
-    overflow: hidden;
-    border: 1px solid #aeb8b4;
-    background: #f8f9f7;
-  }
-
-  .print-canvas > img {
-    width: 100%;
-    height: 100%;
-    position: absolute;
-    inset: 0;
-    object-fit: fill;
-    opacity: 0.5;
-  }
-
-  .print-table-node {
-    width: 30mm;
-    height: 24mm;
-    position: absolute;
-    transform: translate(-50%, -50%);
-  }
-
-  .print-table-surface {
-    width: 13mm;
-    height: 13mm;
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    display: grid;
-    place-items: center;
-    border: 1px solid #547d78;
-    background: #e6f0ee;
-    font-size: 6pt;
-    text-align: center;
-  }
-
-  .print-table-surface.round { border-radius: 50%; }
-  .print-table-surface.rectangle { width: 18mm; border-radius: 2mm; }
-
-  .print-seat {
-    width: 13mm;
-    min-height: 6mm;
-    padding: 1mm;
-    position: absolute;
-    transform: translate(-50%, -50%);
-    overflow: hidden;
-    border: 0.4mm solid #bdc6c2;
-    border-radius: 1.5mm;
-    background: rgba(255, 255, 255, 0.94);
-    font-size: 5pt;
-    text-align: center;
-  }
-
-  .print-seat span {
-    margin-right: 1mm;
-    color: #66716e;
-  }
-
-  .print-seat strong {
-    font-size: 5.5pt;
-  }
-
-  .print-unassigned {
-    margin-top: 6mm;
-    break-inside: avoid;
-  }
-
-  .print-unassigned h2 {
-    font-size: 11pt;
-  }
-
-  .print-unassigned p {
-    margin-top: 2mm;
-    font-size: 8pt;
   }
 }

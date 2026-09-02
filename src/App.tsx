@@ -51,6 +51,7 @@ import {
 import { GuestSidebar } from "./ui/GuestSidebar";
 import { Header } from "./ui/Header";
 import { PrintView } from "./ui/PrintView";
+import { fitPrintLayoutForPrint } from "./ui/printFit";
 import { ProjectTabs } from "./ui/ProjectTabs";
 import { SeatingCanvas } from "./ui/SeatingCanvas";
 import { SetupPanel } from "./ui/SetupPanel";
@@ -489,7 +490,10 @@ export default function App() {
           onOpen={(file) => void handleOpenProject(file)}
           onSave={() => downloadProject(project)}
           onExportCsv={() => downloadAssignmentsCsv(project)}
-          onPrint={() => window.print()}
+          onPrint={() => {
+            fitPrintLayoutForPrint();
+            window.print();
+          }}
         />
 
         <ProjectTabs

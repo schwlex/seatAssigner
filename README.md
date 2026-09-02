@@ -13,7 +13,9 @@ npm run dev
 
 Open the local URL printed by Vite. Guest lists must be CSV files containing a `Name` or `Full Name` column. All project data stays in the browser unless you explicitly download a `.seating.json` project file.
 
-Use **Export CSV** to download the current guest-to-table assignments as `Name` and `Table` columns. Unassigned guests remain in the export and are labeled `Unassigned`.
+Use the **Export** menu to share or hand out the chart:
+- **Assignments CSV** downloads the current guest-to-table assignments as `Name` and `Table` columns. Unassigned guests remain in the export and are labeled `Unassigned`.
+- **Printable PDF** opens the browser's print dialog with the full seating-chart handout, which you can print or save as a PDF.
 
 To make the app available to other devices on the same Wi-Fi network:
 

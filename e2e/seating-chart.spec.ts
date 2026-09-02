@@ -79,13 +79,52 @@ test("builds, assigns, persists, and prints a seating chart", async ({ page }) =
   expect(download.suggestedFilename()).toBe("rivera-wedding.seating.json");
 
   const csvDownloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export CSV" }).click();
+  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("menuitem", { name: /Assignments CSV/ }).click();
   const csvDownload = await csvDownloadPromise;
   expect(csvDownload.suggestedFilename()).toBe("rivera-wedding-seating-chart.csv");
 
+  await page.evaluate(() => {
+    window.print = () => {
+      window.__printCalled = true;
+    };
+  });
+  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("menuitem", { name: /Printable PDF/ }).click();
+  expect(await page.evaluate(() => Boolean(window.__printCalled))).toBe(true);
+
+  // The print chart must be scaled to fit on a single A4-landscape page
+  // (277 x 190 mm printable area with 10mm margins).
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".print-layout")).toBeVisible();
   await expect(page.locator(".screen-app")).toBeHidden();
+  const fit = await page.evaluate(() => {
+    const layout = document.querySelector<HTMLElement>(".print-layout");
+    const wrap = document.querySelector<HTMLElement>(".print-chart-wrap");
+    if (!layout || !wrap) return null;
+    const pxPerMm = layout.getBoundingClientRect().width / 277;
+    const wrapTopMm = wrap.getBoundingClientRect().top / pxPerMm;
+    const wrapHeightMm = wrap.getBoundingClientRect().height / pxPerMm;
+    const wrapWidthMm = wrap.getBoundingClientRect().width / pxPerMm;
+    return { wrapWidthMm, wrapTopMm, wrapHeightMm, fits: wrapWidthMm <= 277 && wrapTopMm + wrapHeightMm <= 190.6 };
+  });
+  expect(fit).not.toBeNull();
+  expect(fit!.wrapWidthMm).toBeLessThan(277); // square room image must be shrunk to fit the height
+  expect(fit!.fits).toBe(true);
+
+  // With guest names hidden, the PDF must contain tables only: no seat tags,
+  // no guest names, and no unassigned-guest list.
+  await page.emulateMedia({ media: "screen" });
+  await page.getByRole("button", { name: "Hide names" }).click();
+  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("menuitem", { name: /Printable PDF/ }).click();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".print-seat")).toHaveCount(0);
+  await expect(page.locator(".print-unassigned")).toHaveCount(0);
+  await expect(page.locator(".print-table-surface")).not.toHaveCount(0);
+  await expect(page.locator(".print-layout")).not.toContainText("Alex Rivera");
+  await expect(page.locator(".print-layout")).not.toContainText("Morgan Lee");
+  await expect(page.locator(".print-layout")).not.toContainText("Taylor Chen");
 });
 
 test("opens a saved project file", async ({ page }) => {
