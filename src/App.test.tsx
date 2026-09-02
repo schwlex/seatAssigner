@@ -133,6 +133,37 @@ describe("App", () => {
     expect(smaller).toBeDisabled();
   });
 
+  it("checks off guests in the checklist view", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("Saved locally");
+
+    await user.type(screen.getByLabelText("Guest name"), "Alex Rivera");
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.type(screen.getByLabelText("Guest name"), "Morgan Lee");
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: "Create table layout" }));
+
+    await user.click(screen.getByRole("button", { name: "Checklist" }));
+    const checklist = screen.getByRole("region", { name: "Guest checklist" });
+    expect(within(checklist).getByText("Alex Rivera")).toBeVisible();
+    expect(within(checklist).getByText("Morgan Lee")).toBeVisible();
+    expect(within(checklist).getByText("0 of 2 arrived")).toBeVisible();
+
+    await user.type(within(checklist).getByLabelText("Search checklist"), "morgan");
+    expect(within(checklist).queryByText("Alex Rivera")).not.toBeInTheDocument();
+    expect(within(checklist).getByText("Morgan Lee")).toBeVisible();
+    await user.clear(within(checklist).getByLabelText("Search checklist"));
+
+    const alexCheck = within(checklist).getByRole("checkbox", { name: "Alex Rivera" });
+    await user.click(alexCheck);
+    expect(alexCheck).toBeChecked();
+    expect(within(checklist).getByText("1 of 2 arrived")).toBeVisible();
+
+    await user.click(within(checklist).getByRole("button", { name: "By table" }));
+    expect(within(checklist).getByRole("heading", { name: "Unassigned" })).toBeVisible();
+  });
+
   it("imports guest names from a CSV", async () => {
     const user = userEvent.setup();
     render(<App />);

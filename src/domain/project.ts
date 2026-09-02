@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export type TableShape = "round" | "rectangle";
-export type ViewMode = "tables" | "seats";
+export type ViewMode = "tables" | "seats" | "checklist";
 
 export type BackgroundImage = {
   name: string;
@@ -25,6 +25,7 @@ export type Guest = {
   name: string;
   tableId: string | null;
   seatIndex: number | null;
+  arrived: boolean;
 };
 
 export type SeatingProjectV1 = {
@@ -82,6 +83,7 @@ const guestSchema = z
     name: z.string().trim().min(1),
     tableId: z.string().min(1).nullable(),
     seatIndex: z.number().int().nonnegative().nullable(),
+    arrived: z.boolean().default(false),
   })
   .strict();
 
@@ -89,7 +91,7 @@ export const seatingProjectSchema = z
   .object({
     schemaVersion: z.literal(1),
     eventName: z.string().max(200),
-    viewMode: z.enum(["tables", "seats"]),
+    viewMode: z.enum(["tables", "seats", "checklist"]),
     showGuestNames: z.boolean().default(true),
     tableScalePercent: z.number().int().min(50).max(150).default(100),
     backgroundImage: backgroundImageSchema.optional(),
@@ -296,6 +298,7 @@ export function replaceGuests(project: SeatingProjectV1, names: string[]): Seati
       name: name.trim(),
       tableId: null,
       seatIndex: null,
+      arrived: false,
     })),
   };
 }
@@ -318,6 +321,7 @@ export function addGuest(project: SeatingProjectV1, name: string): ProjectResult
           name: normalizedName,
           tableId: null,
           seatIndex: null,
+          arrived: false,
         },
       ],
     },
@@ -348,6 +352,19 @@ export function renameGuest(
         candidate.id === guestId ? { ...candidate, name: normalizedName } : candidate,
       ),
     },
+  };
+}
+
+export function setGuestArrived(
+  project: SeatingProjectV1,
+  guestId: string,
+  arrived: boolean,
+): SeatingProjectV1 {
+  return {
+    ...project,
+    guests: project.guests.map((guest) =>
+      guest.id === guestId ? { ...guest, arrived } : guest,
+    ),
   };
 }
 

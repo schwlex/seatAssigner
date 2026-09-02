@@ -660,6 +660,116 @@ select {
   padding-block: 18px;
 }
 
+.checklist-card {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.checklist-tools {
+  margin: 14px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.checklist-tools .guest-search {
+  min-width: 0;
+  flex: 1;
+}
+
+.checklist-tools input {
+  width: 100%;
+  min-height: 34px;
+  font-size: 12px;
+}
+
+.checklist-tools .segmented-control {
+  flex: none;
+}
+
+.check-list {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+
+.checklist-groups {
+  display: grid;
+  gap: 16px;
+}
+
+.checklist-groups,
+.check-list-flat {
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+.checklist-group h3 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  transition: background 120ms ease;
+}
+
+.check-row.is-arrived {
+  background: #f1f4f1;
+}
+
+.check-row.is-arrived .check-name {
+  color: var(--muted);
+}
+
+.check-label {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.check-input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.check-name {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.check-table {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .guest-list {
   max-height: 560px;
   margin: 0;
@@ -1464,6 +1574,77 @@ select {
   font-size: 8pt;
 }
 
+.print-layout[data-print-kind="checklist"] .print-header {
+  margin-bottom: 3mm;
+}
+
+.print-layout[data-print-kind="checklist"] .print-header p {
+  margin: 0 0 1mm;
+  font-size: 6.5pt;
+  letter-spacing: 0.08em;
+}
+
+.print-layout[data-print-kind="checklist"] .print-header h1 {
+  font-size: 14pt;
+}
+
+.print-checklist-body {
+  columns: 3;
+  column-gap: 10mm;
+}
+
+.print-checklist-group {
+  margin-bottom: 3mm;
+}
+
+.print-checklist-group.is-grouped {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.print-checklist-group h2 {
+  margin: 0 0 1.2mm;
+  color: #65716e;
+  font-size: 7.5pt;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  break-after: avoid;
+}
+
+.print-checklist-rows {
+  display: grid;
+}
+
+.print-checklist-row {
+  padding: 0.5mm 0;
+  display: flex;
+  align-items: center;
+  gap: 2.2mm;
+  border-bottom: 0.15mm solid #dde2df;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.print-check-box {
+  width: 2.6mm;
+  height: 2.6mm;
+  flex: none;
+  border: 0.3mm solid #3f4a47;
+  border-radius: 0.4mm;
+}
+
+.print-check-name {
+  font-size: 8pt;
+  line-height: 1;
+}
+
+.print-check-table {
+  margin-left: auto;
+  color: #66716e;
+  font-size: 7pt;
+}
+
 @media (max-width: 1100px) {
   .workspace {
     grid-template-columns: 290px minmax(620px, 1fr);
@@ -1558,6 +1739,14 @@ select {
   }
 
   .print-layout {
+    display: none;
+  }
+
+  body:not([data-print-kind="checklist"]) .print-layout[data-print-kind="chart"] {
+    display: block;
+  }
+
+  body[data-print-kind="checklist"] .print-layout[data-print-kind="checklist"] {
     display: block;
   }
 }

@@ -9,6 +9,7 @@ type HeaderProps = {
   onSave: () => void;
   onExportCsv: () => void;
   onPrint: () => void;
+  onPrintChecklist: () => void;
 };
 
 export function Header({
@@ -20,6 +21,7 @@ export function Header({
   onSave,
   onExportCsv,
   onPrint,
+  onPrintChecklist,
 }: HeaderProps) {
   const projectInputRef = useRef<HTMLInputElement>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
@@ -111,6 +113,12 @@ export function Header({
                 <span className="export-option-title">Printable PDF</span>
                 <span className="export-option-hint">
                   Seating chart handout — opens the print dialog (save as PDF)
+                </span>
+              </button>
+              <button type="button" role="menuitem" onClick={() => runExport(onPrintChecklist)}>
+                <span className="export-option-title">Printable Checklist</span>
+                <span className="export-option-hint">
+                  Arrival checklist with check boxes — opens the print dialog (save as PDF)
                 </span>
               </button>
               <button type="button" role="menuitem" onClick={() => runExport(onExportCsv)}>

@@ -96,10 +96,10 @@ test("builds, assigns, persists, and prints a seating chart", async ({ page }) =
   // The print chart must be scaled to fit on a single A4-landscape page
   // (277 x 190 mm printable area with 10mm margins).
   await page.emulateMedia({ media: "print" });
-  await expect(page.locator(".print-layout")).toBeVisible();
+  await expect(page.locator('.print-layout[data-print-kind="chart"]')).toBeVisible();
   await expect(page.locator(".screen-app")).toBeHidden();
   const fit = await page.evaluate(() => {
-    const layout = document.querySelector<HTMLElement>(".print-layout");
+    const layout = document.querySelector<HTMLElement>('.print-layout[data-print-kind="chart"]');
     const wrap = document.querySelector<HTMLElement>(".print-chart-wrap");
     if (!layout || !wrap) return null;
     const pxPerMm = layout.getBoundingClientRect().width / 277;
@@ -122,9 +122,55 @@ test("builds, assigns, persists, and prints a seating chart", async ({ page }) =
   await expect(page.locator(".print-seat")).toHaveCount(0);
   await expect(page.locator(".print-unassigned")).toHaveCount(0);
   await expect(page.locator(".print-table-surface")).not.toHaveCount(0);
-  await expect(page.locator(".print-layout")).not.toContainText("Alex Rivera");
-  await expect(page.locator(".print-layout")).not.toContainText("Morgan Lee");
-  await expect(page.locator(".print-layout")).not.toContainText("Taylor Chen");
+  await expect(page.locator('.print-layout[data-print-kind="chart"]')).not.toContainText("Alex Rivera");
+  await expect(page.locator('.print-layout[data-print-kind="chart"]')).not.toContainText("Morgan Lee");
+  await expect(page.locator('.print-layout[data-print-kind="chart"]')).not.toContainText("Taylor Chen");
+});
+
+test("checks off guests in the checklist view and prints it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Choose guest CSV").setInputFiles({
+    name: "guests.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Name\nAda Lovelace\nGrace Hopper\n"),
+  });
+  await expect(page.getByText(/2 guests imported/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Checklist" }).click();
+  const panel = page.getByRole("region", { name: "Guest checklist" });
+  await expect(panel.getByText("Ada Lovelace")).toBeVisible();
+  await expect(panel.getByText("Grace Hopper")).toBeVisible();
+  await expect(panel.getByText("0 of 2 arrived")).toBeVisible();
+
+  await page.getByLabel("Search checklist").fill("ada");
+  await expect(panel.getByText("Ada Lovelace")).toBeVisible();
+  await expect(panel.getByText("Grace Hopper")).toHaveCount(0);
+  await page.getByLabel("Search checklist").fill("");
+
+  const adaCheckbox = panel.getByRole("checkbox", { name: "Ada Lovelace" });
+  await adaCheckbox.check();
+  await expect(adaCheckbox).toBeChecked();
+  await expect(panel.getByText("1 of 2 arrived")).toBeVisible();
+
+  await page.getByRole("button", { name: "By table" }).click();
+  await expect(panel.getByRole("heading", { name: "Unassigned" })).toBeVisible();
+
+  await page.evaluate(() => {
+    window.print = () => {
+      window.__printCalled = true;
+    };
+  });
+  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("menuitem", { name: /Printable Checklist/ }).click();
+  expect(await page.evaluate(() => Boolean(window.__printCalled))).toBe(true);
+
+  await page.emulateMedia({ media: "print" });
+  const checklistPrint = page.locator('.print-layout[data-print-kind="checklist"]');
+  await expect(checklistPrint).toBeVisible();
+  await expect(page.locator('.print-layout[data-print-kind="chart"]')).toBeHidden();
+  await expect(checklistPrint).toContainText("Ada Lovelace");
+  await expect(checklistPrint).toContainText("Grace Hopper");
+  await expect(checklistPrint.locator(".print-checklist-row")).toHaveCount(2);
 });
 
 test("opens a saved project file", async ({ page }) => {

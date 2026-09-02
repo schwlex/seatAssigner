@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   DndContext,
   KeyboardSensor,
@@ -31,6 +32,7 @@ import {
   removeGuest,
   renameGuest,
   replaceGuests,
+  setGuestArrived,
   updateTable,
   type BackgroundImage,
   type Guest,
@@ -48,6 +50,7 @@ import {
   updateProjectTab,
   type ProjectWorkspaceV1,
 } from "./domain/workspace";
+import { ChecklistView, PrintChecklist, type ChecklistSort } from "./ui/ChecklistView";
 import { GuestSidebar } from "./ui/GuestSidebar";
 import { Header } from "./ui/Header";
 import { PrintView } from "./ui/PrintView";
@@ -203,6 +206,8 @@ export default function App() {
   const [tableCount, setTableCount] = useState(6);
   const [tableShapes, setTableShapes] = useState<TableShape[]>(["round"]);
   const [canvasZoom, setCanvasZoom] = useState(100);
+  const [checklistSort, setChecklistSort] = useState<ChecklistSort>("name");
+  const [printKind, setPrintKind] = useState<"chart" | "checklist">("chart");
   const canvasRef = useRef<HTMLDivElement>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -470,9 +475,22 @@ export default function App() {
     });
   };
 
+  const handleToggleArrived = (guestId: string, arrived: boolean) => {
+    commitProject(setGuestArrived(project, guestId, arrived));
+  };
+
+  const printWith = (kind: "chart" | "checklist") => {
+    flushSync(() => setPrintKind(kind));
+    if (kind === "chart") fitPrintLayoutForPrint();
+    document.body.dataset.printKind = kind;
+    window.print();
+  };
+
   const workspaceInstructions = project.viewMode === "tables"
     ? "Drag guests onto tables, or use the table menus in the guest list."
-    : "Drag names between seats, or choose a seat from the guest list.";
+    : project.viewMode === "seats"
+      ? "Drag names between seats, or choose a seat from the guest list."
+      : "Check off guests as they arrive.";
 
   const projectSummary = useMemo(() => {
     const assigned = project.guests.filter((guest) => guest.tableId !== null).length;
@@ -490,10 +508,8 @@ export default function App() {
           onOpen={(file) => void handleOpenProject(file)}
           onSave={() => downloadProject(project)}
           onExportCsv={() => downloadAssignmentsCsv(project)}
-          onPrint={() => {
-            fitPrintLayoutForPrint();
-            window.print();
-          }}
+          onPrint={() => printWith("chart")}
+          onPrintChecklist={() => printWith("checklist")}
         />
 
         <ProjectTabs
@@ -676,6 +692,14 @@ export default function App() {
                     >
                       Seats
                     </button>
+                    <button
+                      type="button"
+                      className={project.viewMode === "checklist" ? "active" : ""}
+                      aria-pressed={project.viewMode === "checklist"}
+                      onClick={() => commitProject({ ...project, viewMode: "checklist" })}
+                    >
+                      Checklist
+                    </button>
                   </div>
                   <button
                     className="button button-secondary"
@@ -693,6 +717,17 @@ export default function App() {
               </div>
 
               <div className="chart-stage">
+                {project.viewMode === "checklist" ? (
+                  <div className="checklist-card">
+                    <ChecklistView
+                      project={project}
+                      sort={checklistSort}
+                      onSortChange={setChecklistSort}
+                      onToggleArrived={handleToggleArrived}
+                    />
+                  </div>
+                ) : (
+                  <>
                 <div className="canvas-shell">
                   <div
                     className="canvas-zoom-layer"
@@ -723,6 +758,8 @@ export default function App() {
                     onClose={() => setSelectedTableId(null)}
                   />
                 ) : null}
+                  </>
+                )}
               </div>
             </section>
             </main>
@@ -732,7 +769,9 @@ export default function App() {
           </DndContext>
         </div>
       </div>
-      <PrintView project={project} />
+      {printKind === "checklist"
+        ? <PrintChecklist project={project} sort={checklistSort} />
+        : <PrintView project={project} />}
     </>
   );
 }

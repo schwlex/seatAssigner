@@ -54,7 +54,7 @@ export function PrintView({ project }: { project: SeatingProjectV1 }) {
     : "4 / 3";
 
   return (
-    <main className="print-layout">
+    <main className="print-layout" data-print-kind="chart">
       <header className="print-header">
         <p>Seating chart</p>
         <h1>{project.eventName}</h1>

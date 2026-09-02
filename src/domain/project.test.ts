@@ -9,6 +9,7 @@ import {
   deleteTable,
   parseProject,
   replaceGuests,
+  setGuestArrived,
   updateTable,
 } from "./project";
 
@@ -110,6 +111,43 @@ describe("project operations", () => {
 
     expect(deleted.project.tables).toHaveLength(0);
     expect(deleted.project.guests[0]).toMatchObject({ tableId: null, seatIndex: null });
+  });
+});
+
+describe("arrival checklist state", () => {
+  it("starts every guest unchecked", () => {
+    const project = replaceGuests(createEmptyProject(), ["Alex"]);
+    expect(project.guests[0]!.arrived).toBe(false);
+  });
+
+  it("marks a guest as arrived without touching the rest of the project", () => {
+    const project = projectWithGuests();
+    const checked = setGuestArrived(project, project.guests[0]!.id, true);
+    expect(checked.guests.map((guest) => guest.arrived)).toEqual([true, false]);
+    expect(checked.tables).toEqual(project.tables);
+    expect(setGuestArrived(project, "missing", true).guests).toEqual(project.guests);
+  });
+
+  it("defaults to unchecked for projects saved before arrival tracking", () => {
+    const project = projectWithGuests();
+    const legacy = JSON.stringify({
+      ...project,
+      guests: project.guests.map((guest) => ({
+        id: guest.id,
+        name: guest.name,
+        tableId: guest.tableId,
+        seatIndex: guest.seatIndex,
+      })),
+    });
+    const result = parseProject(legacy);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.project.guests.map((guest) => guest.arrived)).toEqual([false, false]);
+  });
+
+  it("preserves arrival state when serialized", () => {
+    const project = setGuestArrived(projectWithGuests(), projectWithGuests().guests[0]!.id, true);
+    expect(parseProject(JSON.stringify(project))).toEqual({ ok: true, project });
   });
 });
 
