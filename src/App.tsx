@@ -41,6 +41,7 @@ import {
   type SeatingTable,
   type TableShape,
 } from "./domain/project";
+import { buildGuestListShareUrl, csvFromUrlParam } from "./domain/shareUrl";
 import {
   addProjectTab,
   closeProjectTab,
@@ -176,6 +177,24 @@ function downloadFile(contents: BlobPart[], mimeType: string, fileName: string):
   URL.revokeObjectURL(url);
 }
 
+function copyTextToClipboard(text: string): Promise<void> {
+  const clipboard = window.navigator.clipboard;
+  if (clipboard?.writeText) return clipboard.writeText(text);
+  return new Promise((resolve, reject) => {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const copied = document.execCommand("copy");
+    document.body.removeChild(textarea);
+    if (copied) resolve();
+    else reject(new Error("Copy failed."));
+  });
+}
+
 function downloadProject(project: SeatingProjectV1): void {
   downloadFile(
     [JSON.stringify(project, null, 2)],
@@ -224,6 +243,60 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    const importGuestsFromUrl = (savedWorkspace: ProjectWorkspaceV1 | null) => {
+      const params = new URLSearchParams(window.location.search);
+      const encoded = params.get("csv");
+      if (encoded === null) return;
+
+      const url = new URL(window.location.href);
+      url.searchParams.delete("csv");
+      try {
+        window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      } catch {
+        // history is unavailable (e.g. file://) — proceed without cleaning the URL.
+      }
+
+      const csv = csvFromUrlParam(encoded);
+      const result = csv ? parseGuestCsv(csv) : null;
+      if (!result?.ok) {
+        dispatch({
+          type: "set-status",
+          status: { kind: "error", message: "That guest list link is not valid." },
+        });
+        return;
+      }
+
+      const workspaceForImport = savedWorkspace ?? createProjectWorkspace();
+      const activeTab = getActiveProjectTab(workspaceForImport);
+      const replaceInPlace = !hasProjectContent(activeTab.project)
+        && workspaceForImport.tabs.length === 1;
+      const nextProject = replaceGuests(
+        replaceInPlace ? activeTab.project : createEmptyProject(),
+        result.names,
+      );
+      if (replaceInPlace) {
+        dispatch({
+          type: "set-project",
+          tabId: activeTab.id,
+          project: nextProject,
+          status: {
+            kind: "info",
+            message: `${result.names.length} guests loaded from the link.`,
+          },
+        });
+      } else {
+        resetProjectControls(nextProject);
+        dispatch({
+          type: "add-project",
+          project: nextProject,
+          status: {
+            kind: "info",
+            message: `${result.names.length} guests loaded from the link in a new tab.`,
+          },
+        });
+      }
+    };
+
     loadProjectWorkspace()
       .then((savedWorkspace) => {
         if (!active) return;
@@ -233,11 +306,13 @@ export default function App() {
         }
         setHydrated(true);
         setSaveState("Saved locally");
+        importGuestsFromUrl(savedWorkspace);
       })
       .catch(() => {
         if (!active) return;
         setHydrated(true);
         setSaveState("Local save unavailable");
+        importGuestsFromUrl(null);
       });
     return () => {
       active = false;
@@ -486,6 +561,17 @@ export default function App() {
     window.print();
   };
 
+  const handleShareGuests = () => {
+    if (project.guests.length === 0) {
+      setStatus("Add some guests first, then copy the link.", "error");
+      return;
+    }
+    const names = project.guests.map((guest) => guest.name);
+    copyTextToClipboard(buildGuestListShareUrl(window.location.href, names))
+      .then(() => setStatus("Guest list link copied to clipboard."))
+      .catch(() => setStatus("Could not copy the link — copy the URL from the address bar.", "error"));
+  };
+
   const workspaceInstructions = project.viewMode === "tables"
     ? "Drag guests onto tables, or use the table menus in the guest list."
     : project.viewMode === "seats"
@@ -510,6 +596,7 @@ export default function App() {
           onExportCsv={() => downloadAssignmentsCsv(project)}
           onPrint={() => printWith("chart")}
           onPrintChecklist={() => printWith("checklist")}
+          onShareGuests={handleShareGuests}
         />
 
         <ProjectTabs

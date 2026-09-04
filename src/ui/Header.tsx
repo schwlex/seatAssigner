@@ -10,6 +10,7 @@ type HeaderProps = {
   onExportCsv: () => void;
   onPrint: () => void;
   onPrintChecklist: () => void;
+  onShareGuests: () => void;
 };
 
 export function Header({
@@ -22,6 +23,7 @@ export function Header({
   onExportCsv,
   onPrint,
   onPrintChecklist,
+  onShareGuests,
 }: HeaderProps) {
   const projectInputRef = useRef<HTMLInputElement>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
@@ -125,6 +127,12 @@ export function Header({
                 <span className="export-option-title">Assignments CSV</span>
                 <span className="export-option-hint">
                   Guest-to-table list for spreadsheets
+                </span>
+              </button>
+              <button type="button" role="menuitem" onClick={() => runExport(onShareGuests)}>
+                <span className="export-option-title">Guest list link</span>
+                <span className="export-option-hint">
+                  Copy a link that opens this page with the guest list pre-loaded
                 </span>
               </button>
             </div>

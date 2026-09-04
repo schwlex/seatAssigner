@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
 import { clearProjectWorkspace } from "./domain/persistence";
+import { csvToUrlParam } from "./domain/shareUrl";
 
 describe("App", () => {
   beforeEach(async () => {
@@ -162,6 +163,31 @@ describe("App", () => {
 
     await user.click(within(checklist).getByRole("button", { name: "By table" }));
     expect(within(checklist).getByRole("heading", { name: "Unassigned" })).toBeVisible();
+  });
+
+  it("loads a guest list from a shared link", async () => {
+    const csv = "Name\nAda Lovelace\nGrace Hopper";
+    window.history.replaceState(null, "", `/?csv=${csvToUrlParam(csv)}`);
+    render(<App />);
+
+    expect(await screen.findByText("2 guests loaded from the link.")).toBeInTheDocument();
+    expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.getByText("Grace Hopper")).toBeInTheDocument();
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+    expect(window.location.search).not.toContain("csv");
+  });
+
+  it("copies a guest list link from the export menu", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("Saved locally");
+
+    await user.type(screen.getByLabelText("Guest name"), "Ada Lovelace");
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    await user.click(screen.getByRole("menuitem", { name: /Guest list link/ }));
+
+    expect(await screen.findByText("Guest list link copied to clipboard.")).toBeInTheDocument();
   });
 
   it("imports guest names from a CSV", async () => {
